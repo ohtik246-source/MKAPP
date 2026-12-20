@@ -68,7 +68,7 @@
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <!-- Logo & Tên ứng dụng -->
-      <button onclick="navigateTo('library')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+      <button onclick="goHome()" class="flex items-center gap-2.5 text-left group focus:outline-none">
         <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -138,7 +138,7 @@
           </svg>
         </button>
       </div>
-      <p class="text-xs text-slate-500 mb-5">Đăng nhập bằng tài khoản Admin để đăng đề Word, xóa đề và xem bảng kết quả làm bài của học viên.</p>
+      <p class="text-xs text-slate-500 mb-5">Đăng nhập bằng tài khoản Admin để đăng đề Word, quản lý thư mục, xóa đề và xem bảng kết quả làm bài của học viên.</p>
       <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email quản trị</label>
@@ -152,6 +152,86 @@
         <div class="flex items-center justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeAdminModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
           <button type="submit" id="admin-login-btn" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Đăng nhập</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tạo / Đổi tên Thư mục & Gom hàng loạt bộ đề -->
+  <div id="folder-manage-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onclick="closeFolderModal()">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 border border-slate-100 max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="folder-modal-title" class="text-lg font-bold text-slate-900">Tạo thư mục môn học</h3>
+        <button type="button" onclick="closeFolderModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="folder-modal-desc" class="text-xs text-slate-500 mb-4"></p>
+
+      <form onsubmit="submitFolderModal(event)" class="flex flex-col flex-1 min-h-0 space-y-4">
+        <div id="folder-modal-name-group">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tên thư mục / Môn học <span class="text-rose-600">*</span></label>
+          <input type="text" id="folder-modal-name" placeholder="Ví dụ: Triết học Mác - Lênin, Lịch sử Đảng..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
+        </div>
+
+        <div id="folder-modal-exams-section" class="flex flex-col flex-1 min-h-0 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-slate-700">Chọn các bộ đề gom vào thư mục này (<span id="folder-modal-selected-count" class="text-indigo-600 font-bold">0</span>)</label>
+            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" id="folder-modal-only-uncat" onchange="toggleFolderModalOnlyUncat(this.checked)" class="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span>Chỉ hiện đề chưa phân loại</span>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="text" id="folder-modal-search" oninput="handleFolderModalSearch(this.value)" placeholder="Tìm tên bộ đề..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-indigo-400 outline-none text-xs" />
+            <button type="button" onclick="toggleFolderModalSelectAllVisible()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 whitespace-nowrap transition">Chọn tất cả</button>
+          </div>
+
+          <div id="folder-modal-exam-list" class="flex-1 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-60 bg-slate-50/40">
+            <!-- Render động -->
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeFolderModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
+          <button type="submit" id="folder-modal-submit-btn" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Lưu thư mục</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Chuyển 1 bộ đề vào thư mục -->
+  <div id="move-exam-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onclick="closeMoveExamModal()">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-100" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-slate-900">Chuyển bộ đề vào thư mục</h3>
+        <button type="button" onclick="closeMoveExamModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="move-exam-title" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-2 rounded-xl mb-4 line-clamp-2"></p>
+
+      <form onsubmit="submitMoveExam(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Chọn thư mục đích</label>
+          <select id="move-exam-select" onchange="handleMoveSelectChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium">
+            <!-- Render động -->
+          </select>
+        </div>
+
+        <div id="move-exam-new-folder-wrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nhập tên thư mục mới <span class="text-rose-600">*</span></label>
+          <input type="text" id="move-exam-new-folder" placeholder="Ví dụ: Tư tưởng Hồ Chí Minh..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeMoveExamModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Hủy</button>
+          <button type="submit" id="move-exam-submit-btn" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">Lưu thay đổi</button>
         </div>
       </form>
     </div>
@@ -203,6 +283,7 @@
     // =========================================================================
     const LOCAL_STORAGE_KEY = 'onthiword_online_local_exams_v1';
     const LOCAL_RESULTS_KEY = 'onthiword_online_local_results_v1';
+    const LOCAL_CUSTOM_FOLDERS_KEY = 'onthiword_custom_folders_v1';
     const STUDENT_NAME_KEY = 'onthiword_student_name_v1';
     const STUDENT_NOTE_KEY = 'onthiword_student_note_v1';
 
@@ -211,12 +292,54 @@
     let db = null;
     let auth = null;
 
+    function loadCustomFolders() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CUSTOM_FOLDERS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((f) => typeof f === 'string' && f.trim()) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomFolders(list) {
+      const unique = Array.from(new Set(list.map((s) => (s || '').trim()).filter(Boolean)));
+      state.customFolders = unique;
+      try {
+        localStorage.setItem(LOCAL_CUSTOM_FOLDERS_KEY, JSON.stringify(unique));
+      } catch (e) {
+        console.warn('Không thể lưu customFolders:', e);
+      }
+    }
+
     const state = {
       view: 'library', // 'library' | 'import' | 'config' | 'quiz' | 'result' | 'results_admin'
       isCloud: isCloudMode,
       isLoading: false,
       user: null, // Firebase User nếu đã đăng nhập Admin
-      exams: [],  // Danh sách bộ đề { id, title, createdAt, questions: [...] }
+      exams: [],  // Danh sách bộ đề { id, title, folder, createdAt, questions: [...] }
+      customFolders: loadCustomFolders(), // Lưu các thư mục trống vừa tạo
+
+      // Trạng thái màn hình thư viện & thư mục
+      library: {
+        viewMode: 'folders', // 'folders' | 'all'
+        currentFolder: null, // null = ngoài gốc, string = đang mở thư mục đó
+        searchQuery: '',
+      },
+
+      // Trạng thái Modal tạo/đổi tên/gom bài vào thư mục
+      folderModal: {
+        mode: 'create', // 'create' | 'add_existing' | 'rename'
+        targetFolder: '',
+        selectedIds: new Set(),
+        searchQuery: '',
+        onlyUncategorized: false,
+      },
+
+      // Trạng thái Modal chuyển 1 đề
+      moveExamModal: {
+        examId: null,
+      },
 
       // Danh sách kết quả làm bài (dành cho Quản trị viên)
       resultsData: {
@@ -230,6 +353,8 @@
       // Bản nháp khi tải lên file Word
       draft: {
         title: '',
+        folder: '',
+        isNewFolderInput: false,
         questions: [],
         filterMissingOnly: false,
         fileName: '',
@@ -320,21 +445,55 @@
     }
 
     // =========================================================================
-    // 3. THAO TÁC DỮ LIỆU (FIRESTORE / LOCALSTORAGE)
+    // 3. THAO TÁC DỮ LIỆU (FIRESTORE / LOCALSTORAGE) & QUẢN LÝ THƯ MỤC
     // =========================================================================
+    function getNormalizedFolder(exam) {
+      return exam && typeof exam.folder === 'string' ? exam.folder.trim() : '';
+    }
+
+    function getAllFolders() {
+      const set = new Set();
+      state.exams.forEach((e) => {
+        const f = getNormalizedFolder(e);
+        if (f) set.add(f);
+      });
+      if (isAdmin()) {
+        state.customFolders.forEach((f) => {
+          const clean = (f || '').trim();
+          if (clean) set.add(clean);
+        });
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+    }
+
+    function getFolderStats(folderName) {
+      const matched = state.exams.filter((e) => getNormalizedFolder(e) === folderName);
+      const totalQuestions = matched.reduce((sum, e) => sum + (Array.isArray(e.questions) ? e.questions.length : 0), 0);
+      return {
+        examCount: matched.length,
+        totalQuestions,
+        exams: matched,
+      };
+    }
+
     async function fetchExams() {
       state.isLoading = true;
       render();
       try {
         if (state.isCloud && db) {
           const snapshot = await db.collection('exams').orderBy('createdAt', 'desc').get();
-          state.exams = snapshot.docs.map((doc) => ({
-            id: doc.id,
-            ...doc.data(),
-          }));
+          state.exams = snapshot.docs.map((doc) => {
+            const data = doc.data();
+            return {
+              id: doc.id,
+              folder: '',
+              ...data,
+            };
+          });
         } else {
           const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-          state.exams = raw ? JSON.parse(raw) : [];
+          const parsed = raw ? JSON.parse(raw) : [];
+          state.exams = parsed.map((e) => ({ folder: '', ...e }));
         }
       } catch (err) {
         console.error('Lỗi tải danh sách đề:', err);
@@ -346,9 +505,11 @@
     }
 
     async function saveExamToBackend(examData) {
+      const cleanFolder = (examData.folder || '').trim();
       if (state.isCloud && db) {
         const docRef = await db.collection('exams').add({
           title: examData.title,
+          folder: cleanFolder,
           questions: examData.questions,
           questionCount: examData.questions.length,
           createdAt: Date.now(),
@@ -358,6 +519,7 @@
         const newExam = {
           id: 'local_' + Date.now(),
           title: examData.title,
+          folder: cleanFolder,
           questions: examData.questions,
           questionCount: examData.questions.length,
           createdAt: Date.now(),
@@ -365,6 +527,72 @@
         state.exams.unshift(newExam);
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.exams));
         return newExam.id;
+      }
+    }
+
+    async function updateExamsFolderInBackend(examIds, folderName) {
+      const cleanFolder = (folderName || '').trim();
+      if (!examIds || examIds.length === 0) return;
+
+      if (state.isCloud && db) {
+        // Chia batch tối đa 400 tài liệu/lượt để tuân thủ giới hạn Firestore
+        const chunkSize = 400;
+        for (let i = 0; i < examIds.length; i += chunkSize) {
+          const chunk = examIds.slice(i, i + chunkSize);
+          const batch = db.batch();
+          chunk.forEach((id) => {
+            const ref = db.collection('exams').doc(id);
+            batch.update(ref, { folder: cleanFolder });
+          });
+          await batch.commit();
+        }
+      }
+
+      const idSet = new Set(examIds);
+      state.exams = state.exams.map((e) => (idSet.has(e.id) ? { ...e, folder: cleanFolder } : e));
+
+      if (!state.isCloud) {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.exams));
+      }
+    }
+
+    async function renameFolderInBackend(oldName, newName) {
+      const cleanOld = (oldName || '').trim();
+      const cleanNew = (newName || '').trim();
+      if (!cleanNew || cleanOld === cleanNew) return;
+
+      const affectedIds = state.exams
+        .filter((e) => getNormalizedFolder(e) === cleanOld)
+        .map((e) => e.id);
+
+      if (affectedIds.length > 0) {
+        await updateExamsFolderInBackend(affectedIds, cleanNew);
+      }
+
+      const updatedCustom = state.customFolders
+        .map((f) => (f === cleanOld ? cleanNew : f));
+      if (!updatedCustom.includes(cleanNew)) updatedCustom.push(cleanNew);
+      saveCustomFolders(updatedCustom);
+
+      if (state.library.currentFolder === cleanOld) {
+        state.library.currentFolder = cleanNew;
+      }
+    }
+
+    async function deleteFolderInBackend(folderName) {
+      const cleanName = (folderName || '').trim();
+      const affectedIds = state.exams
+        .filter((e) => getNormalizedFolder(e) === cleanName)
+        .map((e) => e.id);
+
+      if (affectedIds.length > 0) {
+        await updateExamsFolderInBackend(affectedIds, '');
+      }
+
+      saveCustomFolders(state.customFolders.filter((f) => f !== cleanName));
+
+      if (state.library.currentFolder === cleanName) {
+        state.library.currentFolder = null;
       }
     }
 
@@ -483,7 +711,7 @@
     }
 
     // =========================================================================
-    // 5. TIỆN ÍCH CHUNG (HELPERS, TOAST, CONFIRM MODAL)
+    // 5. TIỆN ÍCH CHUNG (HELPERS, TOAST, CONFIRM MODAL, MODALS THƯ MỤC)
     // =========================================================================
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -493,6 +721,18 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function encodeParam(str) {
+      return encodeURIComponent(str || '').replace(/'/g, '%27');
+    }
+
+    function decodeParam(str) {
+      try {
+        return decodeURIComponent(str || '');
+      } catch {
+        return str || '';
+      }
     }
 
     function formatTime(seconds) {
@@ -581,6 +821,16 @@
       }
     }
 
+    function goHome() {
+      if (state.view === 'quiz' && !state.quiz.submitted) {
+        navigateTo('library');
+        return;
+      }
+      state.library.currentFolder = null;
+      state.library.searchQuery = '';
+      navigateTo('library');
+    }
+
     function navigateTo(view) {
       if (state.view === 'quiz' && view !== 'result' && !state.quiz.submitted) {
         showConfirm(
@@ -613,6 +863,378 @@
       state.view = 'results_admin';
       fetchAdminResults();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Xử lý điều hướng Thư mục ---
+    function openFolder(encodedName) {
+      state.library.currentFolder = decodeParam(encodedName);
+      state.library.viewMode = 'folders';
+      state.library.searchQuery = '';
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeCurrentFolder() {
+      state.library.currentFolder = null;
+      state.library.searchQuery = '';
+      render();
+    }
+
+    function setLibraryViewMode(mode) {
+      state.library.viewMode = mode;
+      if (mode === 'all') {
+        state.library.currentFolder = null;
+      }
+      render();
+    }
+
+    function handleLibrarySearch(val) {
+      state.library.searchQuery = val;
+      const contentArea = document.getElementById('library-content-area');
+      if (contentArea) {
+        contentArea.innerHTML = renderLibraryContentHtml();
+      } else {
+        render();
+      }
+    }
+
+    // --- Modal Tạo / Đổi tên Thư mục & Gom hàng loạt ---
+    function openFolderModal(mode = 'create', encodedFolderName = '') {
+      if (!isAdmin()) {
+        openAdminModal();
+        return;
+      }
+      const folderName = decodeParam(encodedFolderName);
+      state.folderModal = {
+        mode,
+        targetFolder: folderName,
+        selectedIds: new Set(),
+        searchQuery: '',
+        onlyUncategorized: mode === 'create',
+      };
+
+      const titleEl = document.getElementById('folder-modal-title');
+      const descEl = document.getElementById('folder-modal-desc');
+      const nameGroup = document.getElementById('folder-modal-name-group');
+      const nameInput = document.getElementById('folder-modal-name');
+      const examsSection = document.getElementById('folder-modal-exams-section');
+      const submitBtn = document.getElementById('folder-modal-submit-btn');
+      const searchInput = document.getElementById('folder-modal-search');
+      const onlyUncatCb = document.getElementById('folder-modal-only-uncat');
+
+      searchInput.value = '';
+      onlyUncatCb.checked = state.folderModal.onlyUncategorized;
+
+      if (mode === 'create') {
+        titleEl.textContent = 'Tạo thư mục môn học mới';
+        descEl.textContent = 'Nhập tên môn học và tích chọn các bộ đề muốn gom vào thư mục này ngay (có thể bỏ trống để thêm bài sau).';
+        nameGroup.classList.remove('hidden');
+        nameInput.value = '';
+        nameInput.required = true;
+        examsSection.classList.toggle('hidden', state.exams.length === 0);
+        submitBtn.textContent = 'Tạo thư mục';
+      } else if (mode === 'add_existing') {
+        titleEl.textContent = `Gom bộ đề vào "${folderName}"`;
+        descEl.textContent = 'Tích chọn các bộ đề bên dưới để chuyển nhanh vào thư mục này.';
+        nameGroup.classList.add('hidden');
+        nameInput.value = folderName;
+        nameInput.required = false;
+        examsSection.classList.remove('hidden');
+        submitBtn.textContent = 'Thêm vào thư mục';
+      } else if (mode === 'rename') {
+        titleEl.textContent = 'Đổi tên thư mục';
+        descEl.textContent = `Đổi tên thư mục "${folderName}". Tất cả bộ đề bên trong sẽ tự động cập nhật sang tên mới.`;
+        nameGroup.classList.remove('hidden');
+        nameInput.value = folderName;
+        nameInput.required = true;
+        examsSection.classList.add('hidden');
+        submitBtn.textContent = 'Lưu tên mới';
+      }
+
+      renderFolderModalExamList();
+
+      const modal = document.getElementById('folder-manage-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (mode === 'create' || mode === 'rename') {
+        setTimeout(() => nameInput.focus(), 50);
+      }
+    }
+
+    function closeFolderModal() {
+      const modal = document.getElementById('folder-manage-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getFolderModalVisibleExams() {
+      const q = (state.folderModal.searchQuery || '').trim().toLowerCase();
+      return state.exams.filter((exam) => {
+        const f = getNormalizedFolder(exam);
+        // Nếu đang ở chế độ thêm bài vào thư mục có sẵn, ẩn các bài đã nằm trong thư mục đó
+        if (state.folderModal.mode === 'add_existing' && f === state.folderModal.targetFolder) {
+          return false;
+        }
+        if (state.folderModal.onlyUncategorized && f !== '') {
+          return false;
+        }
+        if (q) {
+          const matchTitle = (exam.title || '').toLowerCase().includes(q);
+          const matchFolder = f.toLowerCase().includes(q);
+          if (!matchTitle && !matchFolder) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderFolderModalExamList() {
+      const container = document.getElementById('folder-modal-exam-list');
+      const countEl = document.getElementById('folder-modal-selected-count');
+      if (!container || !countEl) return;
+
+      countEl.textContent = state.folderModal.selectedIds.size;
+      const visibleExams = getFolderModalVisibleExams();
+
+      if (visibleExams.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-400">
+            Không có bộ đề nào phù hợp bộ lọc hiện tại.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = visibleExams
+        .map((exam) => {
+          const isChecked = state.folderModal.selectedIds.has(exam.id);
+          const folderLabel = getNormalizedFolder(exam);
+          return `
+            <label class="flex items-start gap-3 p-3 hover:bg-indigo-50/40 cursor-pointer transition">
+              <input
+                type="checkbox"
+                ${isChecked ? 'checked' : ''}
+                onchange="toggleFolderModalExam('${exam.id}')"
+                class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-semibold text-slate-800 line-clamp-1">${escapeHtml(exam.title)}</div>
+                <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
+                  <span>${exam.questions ? exam.questions.length : 0} câu</span>
+                  <span>•</span>
+                  <span class="${folderLabel ? 'text-indigo-600 font-medium' : 'text-slate-400'}">
+                    ${folderLabel ? `Đang ở: ${escapeHtml(folderLabel)}` : 'Chưa phân loại'}
+                  </span>
+                </div>
+              </div>
+            </label>
+          `;
+        })
+        .join('');
+    }
+
+    function handleFolderModalSearch(val) {
+      state.folderModal.searchQuery = val;
+      renderFolderModalExamList();
+    }
+
+    function toggleFolderModalOnlyUncat(checked) {
+      state.folderModal.onlyUncategorized = checked;
+      renderFolderModalExamList();
+    }
+
+    function toggleFolderModalExam(examId) {
+      if (state.folderModal.selectedIds.has(examId)) {
+        state.folderModal.selectedIds.delete(examId);
+      } else {
+        state.folderModal.selectedIds.add(examId);
+      }
+      const countEl = document.getElementById('folder-modal-selected-count');
+      if (countEl) countEl.textContent = state.folderModal.selectedIds.size;
+    }
+
+    function toggleFolderModalSelectAllVisible() {
+      const visible = getFolderModalVisibleExams();
+      if (visible.length === 0) return;
+      const allSelected = visible.every((e) => state.folderModal.selectedIds.has(e.id));
+      visible.forEach((e) => {
+        if (allSelected) state.folderModal.selectedIds.delete(e.id);
+        else state.folderModal.selectedIds.add(e.id);
+      });
+      renderFolderModalExamList();
+    }
+
+    async function submitFolderModal(e) {
+      e.preventDefault();
+      const mode = state.folderModal.mode;
+      const nameInput = document.getElementById('folder-modal-name');
+      const submitBtn = document.getElementById('folder-modal-submit-btn');
+      const newName = (nameInput.value || '').trim();
+
+      if ((mode === 'create' || mode === 'rename') && !newName) {
+        showToast('Vui lòng nhập tên thư mục!', 'warning');
+        nameInput.focus();
+        return;
+      }
+
+      const selectedArr = Array.from(state.folderModal.selectedIds);
+      if (mode === 'add_existing' && selectedArr.length === 0) {
+        showToast('Bạn chưa chọn bộ đề nào để thêm vào thư mục.', 'warning');
+        return;
+      }
+
+      const oldText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang lưu...';
+
+      try {
+        if (mode === 'create') {
+          if (selectedArr.length > 0) {
+            await updateExamsFolderInBackend(selectedArr, newName);
+          }
+          if (!state.customFolders.includes(newName)) {
+            saveCustomFolders([...state.customFolders, newName]);
+          }
+          showToast(
+            selectedArr.length > 0
+              ? `Đã tạo thư mục "${newName}" và gom ${selectedArr.length} bộ đề!`
+              : `Đã tạo thư mục "${newName}".`,
+            'success'
+          );
+          state.library.viewMode = 'folders';
+          state.library.currentFolder = newName;
+        } else if (mode === 'add_existing') {
+          await updateExamsFolderInBackend(selectedArr, state.folderModal.targetFolder);
+          showToast(`Đã chuyển ${selectedArr.length} bộ đề vào "${state.folderModal.targetFolder}".`, 'success');
+        } else if (mode === 'rename') {
+          await renameFolderInBackend(state.folderModal.targetFolder, newName);
+          showToast(`Đã đổi tên thư mục thành "${newName}".`, 'success');
+        }
+
+        closeFolderModal();
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể cập nhật thư mục: ' + (err.message || 'Kiểm tra lại quyền Firestore.'), 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = oldText;
+      }
+    }
+
+    // --- Modal Di chuyển 1 bộ đề ---
+    function openMoveExamModal(examId) {
+      if (!isAdmin()) {
+        openAdminModal();
+        return;
+      }
+      const exam = state.exams.find((e) => e.id === examId);
+      if (!exam) return;
+
+      state.moveExamModal.examId = examId;
+      document.getElementById('move-exam-title').textContent = exam.title;
+
+      const folders = getAllFolders();
+      const currentFolder = getNormalizedFolder(exam);
+      const selectEl = document.getElementById('move-exam-select');
+      const newWrap = document.getElementById('move-exam-new-folder-wrap');
+      const newInput = document.getElementById('move-exam-new-folder');
+
+      selectEl.innerHTML = `
+        <option value="" ${currentFolder === '' ? 'selected' : ''}>— Chưa phân loại (Ngoài thư mục) —</option>
+        ${folders
+          .map(
+            (f) => `<option value="${escapeHtml(f)}" ${currentFolder === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`
+          )
+          .join('')}
+        <option value="__NEW__">+ Tạo thư mục mới...</option>
+      `;
+
+      newWrap.classList.add('hidden');
+      newInput.value = '';
+
+      const modal = document.getElementById('move-exam-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function handleMoveSelectChange(val) {
+      const newWrap = document.getElementById('move-exam-new-folder-wrap');
+      const newInput = document.getElementById('move-exam-new-folder');
+      if (val === '__NEW__') {
+        newWrap.classList.remove('hidden');
+        setTimeout(() => newInput.focus(), 50);
+      } else {
+        newWrap.classList.add('hidden');
+      }
+    }
+
+    function closeMoveExamModal() {
+      const modal = document.getElementById('move-exam-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitMoveExam(e) {
+      e.preventDefault();
+      const examId = state.moveExamModal.examId;
+      if (!examId) return;
+
+      const selectVal = document.getElementById('move-exam-select').value;
+      const newFolderInput = document.getElementById('move-exam-new-folder');
+      const submitBtn = document.getElementById('move-exam-submit-btn');
+
+      let targetFolder = selectVal;
+      if (selectVal === '__NEW__') {
+        targetFolder = (newFolderInput.value || '').trim();
+        if (!targetFolder) {
+          showToast('Vui lòng nhập tên thư mục mới!', 'warning');
+          newFolderInput.focus();
+          return;
+        }
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang lưu...';
+      try {
+        await updateExamsFolderInBackend([examId], targetFolder);
+        if (targetFolder && !state.customFolders.includes(targetFolder)) {
+          saveCustomFolders([...state.customFolders, targetFolder]);
+        }
+        closeMoveExamModal();
+        showToast(
+          targetFolder ? `Đã chuyển bộ đề vào thư mục "${targetFolder}".` : 'Đã đưa bộ đề ra mục Chưa phân loại.',
+          'success'
+        );
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể chuyển bộ đề: ' + (err.message || 'Kiểm tra quyền quản trị.'), 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Lưu thay đổi';
+      }
+    }
+
+    function confirmDeleteFolder(encodedName) {
+      const folderName = decodeParam(encodedName);
+      const stats = getFolderStats(folderName);
+      showConfirm(
+        `Xóa thư mục "${folderName}"?`,
+        stats.examCount > 0
+          ? `Thư mục đang có ${stats.examCount} bộ đề. Xóa thư mục sẽ KHÔNG xóa đề — các bộ đề sẽ được chuyển ra mục "Chưa phân loại". Bạn có muốn tiếp tục không?`
+          : `Bạn có chắc chắn muốn xóa thư mục trống "${folderName}" không?`,
+        async () => {
+          try {
+            await deleteFolderInBackend(folderName);
+            showToast(`Đã xóa thư mục "${folderName}".`, 'success');
+            render();
+          } catch (err) {
+            showToast('Không thể xóa thư mục. Kiểm tra lại quyền quản trị.', 'error');
+          }
+        },
+        'Xóa thư mục',
+        true
+      );
     }
 
     // =========================================================================
@@ -833,19 +1455,41 @@
     // =========================================================================
     // 7. HÀNH ĐỘNG NGƯỜI DÙNG (ACTIONS)
     // =========================================================================
-    function openNewImport() {
+    function openNewImport(encodedDefaultFolder = '') {
       if (!isAdmin()) {
         openAdminModal();
         return;
       }
+      const defaultFolder = encodedDefaultFolder
+        ? decodeParam(encodedDefaultFolder)
+        : (state.library.currentFolder || '');
+
       state.draft = {
         title: '',
+        folder: defaultFolder,
+        isNewFolderInput: false,
         questions: [],
         filterMissingOnly: false,
         fileName: '',
         isSaving: false,
       };
       navigateTo('import');
+    }
+
+    function handleDraftFolderSelect(val) {
+      if (val === '__NEW__') {
+        state.draft.isNewFolderInput = true;
+        state.draft.folder = '';
+        render();
+        setTimeout(() => {
+          const inp = document.getElementById('draft-new-folder-input');
+          if (inp) inp.focus();
+        }, 30);
+      } else {
+        state.draft.isNewFolderInput = false;
+        state.draft.folder = val;
+        render();
+      }
     }
 
     async function handleFileSelected(file) {
@@ -858,6 +1502,7 @@
           return;
         }
         state.draft = {
+          ...state.draft,
           title: file.name.replace(/\.docx$/i, ''),
           questions,
           filterMissingOnly: false,
@@ -887,6 +1532,7 @@
 
     function publishDraftExam() {
       const title = (state.draft.title || '').trim();
+      const folder = (state.draft.folder || '').trim();
       if (!title) {
         showToast('Vui lòng nhập tên bộ đề trước khi đăng.', 'warning');
         return;
@@ -903,12 +1549,20 @@
         try {
           await saveExamToBackend({
             title,
+            folder,
             questions: state.draft.questions,
           });
+          if (folder && !state.customFolders.includes(folder)) {
+            saveCustomFolders([...state.customFolders, folder]);
+          }
           showToast(
             state.isCloud ? 'Đã đăng bộ đề lên đám mây thành công!' : 'Đã lưu bộ đề vào bộ nhớ cục bộ!',
             'success'
           );
+          if (folder) {
+            state.library.viewMode = 'folders';
+            state.library.currentFolder = folder;
+          }
           state.view = 'library';
           await fetchExams();
         } catch (err) {
@@ -1388,7 +2042,329 @@
       if (state.view === 'import') bindDropzoneEvents();
     }
 
-    // --- VIEW 1: DANH SÁCH BỘ ĐỀ ---
+    // --- VIEW 1: DANH SÁCH THƯ MỤC & BỘ ĐỀ ---
+    function renderExamCardHtml(exam, showFolderBadge = false) {
+      const adminActive = isAdmin();
+      const folderName = getNormalizedFolder(exam);
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700">
+                  ${exam.questions ? exam.questions.length : 0} câu hỏi
+                </span>
+                ${
+                  showFolderBadge && folderName
+                    ? `<button type="button" onclick="openFolder('${encodeParam(folderName)}')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition max-w-[150px] truncate" title="Mở thư mục: ${escapeHtml(folderName)}">
+                        <span>📁</span>
+                        <span class="truncate">${escapeHtml(folderName)}</span>
+                      </button>`
+                    : ''
+                }
+              </div>
+              <span class="text-xs text-slate-400 shrink-0">${formatDate(exam.createdAt)}</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-4 line-clamp-2">${escapeHtml(exam.title)}</h3>
+          </div>
+          <div class="flex items-center gap-1.5 pt-3 border-t border-slate-100">
+            <button onclick="openConfig('${exam.id}')" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition text-center">
+              Vào làm bài
+            </button>
+            ${
+              adminActive
+                ? `
+                  <button onclick="openMoveExamModal('${exam.id}')" title="Chuyển vào thư mục" class="p-2.5 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                    </svg>
+                  </button>
+                  <button onclick="openAdminResults('${exam.id}')" title="Xem kết quả làm bài của đề này" class="p-2.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                  </button>
+                  <button onclick="confirmDeleteExam('${exam.id}')" title="Xóa đề" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                `
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFolderCardHtml(folderName) {
+      const adminActive = isAdmin();
+      const stats = getFolderStats(folderName);
+      const encoded = encodeParam(folderName);
+
+      return `
+        <div onclick="openFolder('${encoded}')" class="group cursor-pointer bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-300 hover:-translate-y-0.5 transition flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3.5">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-500 border border-amber-200/80 flex items-center justify-center group-hover:bg-amber-100 transition">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+                </svg>
+              </div>
+              ${
+                adminActive
+                  ? `
+                    <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                      <button type="button" onclick="openFolderModal('rename', '${encoded}')" title="Đổi tên thư mục" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                      </button>
+                      <button type="button" onclick="confirmDeleteFolder('${encoded}')" title="Xóa thư mục (không xóa đề)" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+            <h3 class="font-bold text-slate-900 text-base group-hover:text-indigo-700 transition line-clamp-2 mb-1.5">${escapeHtml(folderName)}</h3>
+          </div>
+          <div class="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 text-xs">
+            <span class="font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">${stats.examCount} bộ đề</span>
+            <span class="text-slate-500 font-medium">${stats.totalQuestions} câu hỏi →</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLibraryContentHtml() {
+      const adminActive = isAdmin();
+      const q = (state.library.searchQuery || '').trim().toLowerCase();
+      const folders = getAllFolders();
+
+      // Trường hợp chưa có bất kỳ đề hay thư mục nào
+      if (state.exams.length === 0 && folders.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1.5">Chưa có bộ đề nào</h3>
+            <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+              ${
+                adminActive
+                  ? 'Hãy bấm nút bên dưới để tạo thư mục môn học hoặc tải lên file Word (.docx) có đáp án chữ đỏ đầu tiên của bạn.'
+                  : 'Hiện chưa có bộ đề nào được đăng. Quản trị viên vui lòng bấm nút "Quản trị" ở góc trên để đăng nhập và tải đề lên.'
+              }
+            </p>
+            ${
+              adminActive
+                ? `<button onclick="openNewImport()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+                    Tải lên đề Word (.docx) mới
+                  </button>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      // TRƯỜNG HỢP 1: Đang mở BÊN TRONG một thư mục cụ thể
+      if (state.library.currentFolder !== null) {
+        const currentFolder = state.library.currentFolder;
+        const encoded = encodeParam(currentFolder);
+        const folderExams = state.exams.filter((e) => {
+          if (getNormalizedFolder(e) !== currentFolder) return false;
+          if (q && !(e.title || '').toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        return `
+          <div class="space-y-5">
+            <!-- Thanh Breadcrumb & Hành động trong thư mục -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <button onclick="closeCurrentFolder()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition shrink-0">
+                  ← Tất cả thư mục
+                </button>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-amber-500 text-lg leading-none">📁</span>
+                    <h2 class="font-bold text-slate-900 text-base sm:text-lg truncate">${escapeHtml(currentFolder)}</h2>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5">${folderExams.length} bộ đề${q ? ' khớp tìm kiếm' : ''}</p>
+                </div>
+              </div>
+
+              ${
+                adminActive
+                  ? `
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button onclick="openFolderModal('add_existing', '${encoded}')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold transition">
+                        + Gom đề có sẵn vào đây
+                      </button>
+                      <button onclick="openNewImport('${encoded}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition">
+                        + Đăng đề mới vào đây
+                      </button>
+                      <button onclick="openFolderModal('rename', '${encoded}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+                        Đổi tên
+                      </button>
+                      <button onclick="confirmDeleteFolder('${encoded}')" class="px-3 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-medium transition">
+                        Xóa thư mục
+                      </button>
+                    </div>
+                  `
+                  : ''
+              }
+            </div>
+
+            ${
+              folderExams.length === 0
+                ? `
+                  <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                    <h3 class="text-base font-bold text-slate-900 mb-1">${q ? 'Không tìm thấy bộ đề nào trong thư mục này' : 'Thư mục này chưa có bộ đề nào'}</h3>
+                    <p class="text-sm text-slate-500 mb-5">
+                      ${
+                        q
+                          ? 'Hãy thử xóa hoặc thay đổi từ khóa tìm kiếm.'
+                          : adminActive
+                            ? 'Bạn có thể gom các bộ đề đang có sẵn vào đây hoặc tải lên file Word mới.'
+                            : 'Quản trị viên chưa thêm đề vào thư mục này.'
+                      }
+                    </p>
+                    ${
+                      !q && adminActive
+                        ? `<div class="flex flex-wrap items-center justify-center gap-2.5">
+                            <button onclick="openFolderModal('add_existing', '${encoded}')" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm rounded-xl shadow-xs transition">
+                              + Gom đề có sẵn vào đây
+                            </button>
+                            <button onclick="openNewImport('${encoded}')" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-xs transition">
+                              + Đăng đề Word mới
+                            </button>
+                          </div>`
+                        : ''
+                    }
+                  </div>
+                `
+                : `
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${folderExams.map((exam) => renderExamCardHtml(exam, false)).join('')}
+                  </div>
+                `
+            }
+          </div>
+        `;
+      }
+
+      // TRƯỜNG HỢP 2: Chế độ xem "Tất cả bộ đề" hoặc đang tìm kiếm ở màn hình gốc
+      if (state.library.viewMode === 'all' || q) {
+        const matchedFolders = q ? folders.filter((f) => f.toLowerCase().includes(q)) : [];
+        const matchedExams = state.exams.filter((e) => {
+          if (!q) return true;
+          const titleMatch = (e.title || '').toLowerCase().includes(q);
+          const folderMatch = getNormalizedFolder(e).toLowerCase().includes(q);
+          return titleMatch || folderMatch;
+        });
+
+        if (matchedFolders.length === 0 && matchedExams.length === 0) {
+          return `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+              <h3 class="text-base font-bold text-slate-900 mb-1">Không tìm thấy kết quả nào</h3>
+              <p class="text-sm text-slate-500">Không có thư mục hay bộ đề nào khớp với từ khóa "<strong>${escapeHtml(state.library.searchQuery)}</strong>".</p>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="space-y-6">
+            ${
+              matchedFolders.length > 0
+                ? `
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Thư mục môn học (${matchedFolders.length})</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      ${matchedFolders.map((f) => renderFolderCardHtml(f)).join('')}
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+            ${
+              matchedExams.length > 0
+                ? `
+                  <div>
+                    <h2 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Bộ đề (${matchedExams.length})</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      ${matchedExams.map((exam) => renderExamCardHtml(exam, true)).join('')}
+                    </div>
+                  </div>
+                `
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      // TRƯỜNG HỢP 3: Màn hình gốc theo Thư mục (Hiển thị lưới Thư mục + mục Đề chưa phân loại)
+      const uncategorizedExams = state.exams.filter((e) => !getNormalizedFolder(e));
+
+      return `
+        <div class="space-y-8">
+          ${
+            folders.length > 0
+              ? `
+                <section>
+                  <div class="flex items-center justify-between mb-3.5">
+                    <h2 class="text-sm font-bold text-slate-600 uppercase tracking-wider flex items-center gap-2">
+                      <span>📁 Thư mục môn học</span>
+                      <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs">${folders.length}</span>
+                    </h2>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${folders.map((f) => renderFolderCardHtml(f)).join('')}
+                  </div>
+                </section>
+              `
+              : adminActive
+              ? `
+                <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="text-xs sm:text-sm text-amber-900">
+                    <strong>Mẹo quản lý gọn gàng:</strong> Bạn chưa có thư mục môn học nào. Hãy tạo thư mục để gom nhanh các bộ đề theo từng môn!
+                  </div>
+                  <button onclick="openFolderModal('create')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-xs transition shrink-0 self-start sm:self-auto">
+                    + Tạo thư mục đầu tiên
+                  </button>
+                </div>
+              `
+              : ''
+          }
+
+          ${
+            uncategorizedExams.length > 0
+              ? `
+                <section>
+                  <div class="flex items-center justify-between mb-3.5">
+                    <h2 class="text-sm font-bold text-slate-600 uppercase tracking-wider flex items-center gap-2">
+                      <span>${folders.length > 0 ? 'Bộ đề chưa phân loại' : 'Danh sách bộ đề'}</span>
+                      <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs">${uncategorizedExams.length}</span>
+                    </h2>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${uncategorizedExams.map((exam) => renderExamCardHtml(exam, false)).join('')}
+                  </div>
+                </section>
+              `
+              : ''
+          }
+        </div>
+      `;
+    }
+
     function renderLibraryView() {
       if (state.isLoading) {
         return `
@@ -1400,93 +2376,28 @@
       }
 
       const adminActive = isAdmin();
-
-      const contentHtml =
-        state.exams.length === 0
-          ? `
-            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-              <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-1.5">Chưa có bộ đề nào</h3>
-              <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
-                ${
-                  adminActive
-                    ? 'Hãy bấm nút bên dưới để tải lên file Word (.docx) có đáp án chữ đỏ đầu tiên của bạn.'
-                    : 'Hiện chưa có bộ đề nào được đăng. Quản trị viên vui lòng bấm nút "Quản trị" ở góc trên để đăng nhập và tải đề lên.'
-                }
-              </p>
-              ${
-                adminActive
-                  ? `<button onclick="openNewImport()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
-                      Tải lên đề Word (.docx) mới
-                    </button>`
-                  : ''
-              }
-            </div>
-          `
-          : `
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              ${state.exams
-                .map(
-                  (exam) => `
-                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
-                  <div>
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                      <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700">
-                        ${exam.questions ? exam.questions.length : 0} câu hỏi
-                      </span>
-                      <span class="text-xs text-slate-400">${formatDate(exam.createdAt)}</span>
-                    </div>
-                    <h3 class="font-bold text-slate-900 text-base mb-4 line-clamp-2">${escapeHtml(exam.title)}</h3>
-                  </div>
-                  <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
-                    <button onclick="openConfig('${exam.id}')" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition text-center">
-                      Vào làm bài
-                    </button>
-                    ${
-                      adminActive
-                        ? `
-                          <button onclick="openAdminResults('${exam.id}')" title="Xem kết quả làm bài của đề này" class="p-2.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                            </svg>
-                          </button>
-                          <button onclick="confirmDeleteExam('${exam.id}')" title="Xóa đề" class="p-2.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        `
-                        : ''
-                    }
-                  </div>
-                </div>
-              `
-                )
-                .join('')}
-            </div>
-          `;
+      const totalExams = state.exams.length;
 
       return `
         <div class="space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-bold text-slate-900">Danh sách bộ đề ôn tập</h1>
-              <p class="text-sm text-slate-500 mt-1">Chọn một bộ đề bên dưới để bắt đầu ôn tập hoặc thi thử ngay.</p>
+              <h1 class="text-2xl font-bold text-slate-900">Thư viện bộ đề ôn tập</h1>
+              <p class="text-sm text-slate-500 mt-1">Chọn thư mục môn học hoặc tìm bộ đề bên dưới để bắt đầu ôn tập ngay.</p>
             </div>
             ${
               adminActive
                 ? `<div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                    <button onclick="openAdminResults('all')" class="px-4 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-sm rounded-xl transition">
-                      Xem kết quả làm bài
+                    <button onclick="openFolderModal('create')" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center gap-1.5">
+                      <span>📁 + Tạo thư mục</span>
+                    </button>
+                    <button onclick="openAdminResults('all')" class="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs sm:text-sm rounded-xl transition">
+                      Xem kết quả
                     </button>
                     ${
-                      state.exams.length > 0
-                        ? `<button onclick="openNewImport()" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-sm rounded-xl transition">
-                            + Tải lên đề Word (.docx)
+                      totalExams > 0
+                        ? `<button onclick="openNewImport()" class="px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs sm:text-sm rounded-xl transition">
+                            + Tải đề Word
                           </button>`
                         : ''
                     }
@@ -1494,7 +2405,40 @@
                 : ''
             }
           </div>
-          ${contentHtml}
+
+          <!-- Thanh tìm kiếm & chuyển chế độ xem -->
+          ${
+            totalExams > 0 || getAllFolders().length > 0
+              ? `
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
+                  <div class="relative flex-1">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input
+                      type="text"
+                      value="${escapeHtml(state.library.searchQuery)}"
+                      oninput="handleLibrarySearch(this.value)"
+                      placeholder="${state.library.currentFolder ? `Tìm bộ đề trong "${escapeHtml(state.library.currentFolder)}"...` : 'Tìm kiếm tên môn học hoặc tên bộ đề...'}"
+                      class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm"
+                    />
+                  </div>
+                  <div class="inline-flex bg-slate-100 p-1 rounded-xl text-xs font-semibold shrink-0 self-start sm:self-auto">
+                    <button onclick="setLibraryViewMode('folders')" class="px-3.5 py-1.5 rounded-lg transition ${state.library.viewMode === 'folders' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                      Theo thư mục
+                    </button>
+                    <button onclick="setLibraryViewMode('all')" class="px-3.5 py-1.5 rounded-lg transition ${state.library.viewMode === 'all' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                      Tất cả (${totalExams})
+                    </button>
+                  </div>
+                </div>
+              `
+              : ''
+          }
+
+          <div id="library-content-area">
+            ${renderLibraryContentHtml()}
+          </div>
         </div>
       `;
     }
@@ -1505,6 +2449,7 @@
       const totalQ = state.draft.questions.length;
       const foundAns = state.draft.questions.filter((q) => q.correctIndex >= 0).length;
       const missingAns = totalQ - foundAns;
+      const folders = getAllFolders();
 
       const filteredList = state.draft.questions
         .map((q, idx) => ({ q, idx }))
@@ -1536,14 +2481,37 @@
             hasQuestions
               ? `
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                <div class="md:col-span-2">
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-5">
                   <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Tên bộ đề hiển thị</label>
-                  <input type="text" value="${escapeHtml(state.draft.title)}" oninput="state.draft.title = this.value" placeholder="Ví dụ: Triết học Mác - Lênin (314 câu)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
+                  <input type="text" value="${escapeHtml(state.draft.title)}" oninput="state.draft.title = this.value" placeholder="Ví dụ: Chương 1 - Triết học Mác - Lênin" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
                 </div>
-                <button onclick="publishDraftExam()" ${state.draft.isSaving ? 'disabled' : ''} class="w-full py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl shadow-sm transition">
-                  ${state.draft.isSaving ? 'Đang lưu...' : `Lưu & Đăng đề (${totalQ} câu)`}
-                </button>
+
+                <div class="md:col-span-4">
+                  <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Thư mục / Môn học</label>
+                  ${
+                    state.draft.isNewFolderInput
+                      ? `<div class="flex items-center gap-1.5">
+                          <input type="text" id="draft-new-folder-input" value="${escapeHtml(state.draft.folder)}" oninput="state.draft.folder = this.value" placeholder="Nhập tên môn học mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-400 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium" />
+                          <button type="button" onclick="state.draft.isNewFolderInput = false; state.draft.folder = ''; render();" title="Chọn lại từ danh sách" class="px-2.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold">✕</button>
+                        </div>`
+                      : `<select onchange="handleDraftFolderSelect(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium">
+                          <option value="" ${!state.draft.folder ? 'selected' : ''}>— Chưa phân loại —</option>
+                          ${folders
+                            .map(
+                              (f) => `<option value="${escapeHtml(f)}" ${state.draft.folder === f ? 'selected' : ''}>📁 ${escapeHtml(f)}</option>`
+                            )
+                            .join('')}
+                          <option value="__NEW__">+ Tạo thư mục mới...</option>
+                        </select>`
+                  }
+                </div>
+
+                <div class="md:col-span-3">
+                  <button onclick="publishDraftExam()" ${state.draft.isSaving ? 'disabled' : ''} class="w-full py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+                    ${state.draft.isSaving ? 'Đang lưu...' : `Lưu & Đăng (${totalQ} câu)`}
+                  </button>
+                </div>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
@@ -1626,12 +2594,13 @@
       });
     }
 
-    // --- VIEW 3: CẤU HÌNH TRƯỚC KHI LÀM BÀI (CÓ Ô NHẬP TÊN BẮT BUỘC CHO NGƯỜI DÙNG) ---
+    // --- VIEW 3: CẤU HÌNH TRƯỚC KHI LÀM BÀI ---
     function renderConfigView() {
       const exam = state.exams.find((e) => e.id === state.config.examId);
       if (!exam) return renderLibraryView();
       const total = exam.questions.length;
       const adminUser = isAdmin();
+      const folderName = getNormalizedFolder(exam);
 
       const quickRanges = [];
       if (total > 50) {
@@ -1644,10 +2613,13 @@
         <div class="max-w-2xl mx-auto space-y-6">
           <div class="flex items-center justify-between gap-3">
             <div>
-              <span class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Chuẩn bị làm bài</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Chuẩn bị làm bài</span>
+                ${folderName ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">📁 ${escapeHtml(folderName)}</span>` : ''}
+              </div>
               <h1 class="text-2xl font-bold text-slate-900 mt-0.5">${escapeHtml(exam.title)}</h1>
             </div>
-            <button onclick="navigateTo('library')" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/70 rounded-xl transition">Quay lại</button>
+            <button onclick="navigateTo('library')" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/70 rounded-xl transition shrink-0">Quay lại</button>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
@@ -2094,7 +3066,6 @@
       const passCount = filtered.filter((item) => Number(item.score10 || 0) >= 5.0).length;
       const passPct = totalAttempts > 0 ? Math.round((passCount / totalAttempts) * 100) : 0;
 
-      // Tập hợp các bộ đề có trong danh sách đề hoặc trong kết quả để hiển thị ở bộ lọc
       const examMap = new Map();
       state.exams.forEach((e) => examMap.set(e.id, e.title));
       state.resultsData.list.forEach((r) => {
