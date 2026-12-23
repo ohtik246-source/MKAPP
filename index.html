@@ -317,7 +317,7 @@
       isCloud: isCloudMode,
       isLoading: false,
       user: null, // Firebase User nếu đã đăng nhập Admin
-      exams: [],  // Danh sách bộ đề { id, title, folder, createdAt, questions: [...] }
+      exams: [],  // Danh sách bộ đề { id, title, folder, enableHeart, createdAt, questions: [...] }
       customFolders: loadCustomFolders(), // Lưu các thư mục trống vừa tạo
 
       // Trạng thái màn hình thư viện & thư mục
@@ -354,6 +354,7 @@
       draft: {
         title: '',
         folder: '',
+        enableHeart: false,
         isNewFolderInput: false,
         questions: [],
         filterMissingOnly: false,
@@ -378,6 +379,7 @@
       quiz: {
         examId: null,
         examTitle: '',
+        enableHeart: false,
         studentName: '',
         studentNote: '',
         mode: 'study',
@@ -487,13 +489,14 @@
             return {
               id: doc.id,
               folder: '',
+              enableHeart: false,
               ...data,
             };
           });
         } else {
           const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
           const parsed = raw ? JSON.parse(raw) : [];
-          state.exams = parsed.map((e) => ({ folder: '', ...e }));
+          state.exams = parsed.map((e) => ({ folder: '', enableHeart: false, ...e }));
         }
       } catch (err) {
         console.error('Lỗi tải danh sách đề:', err);
@@ -506,10 +509,12 @@
 
     async function saveExamToBackend(examData) {
       const cleanFolder = (examData.folder || '').trim();
+      const enableHeart = Boolean(examData.enableHeart);
       if (state.isCloud && db) {
         const docRef = await db.collection('exams').add({
           title: examData.title,
           folder: cleanFolder,
+          enableHeart,
           questions: examData.questions,
           questionCount: examData.questions.length,
           createdAt: Date.now(),
@@ -520,6 +525,7 @@
           id: 'local_' + Date.now(),
           title: examData.title,
           folder: cleanFolder,
+          enableHeart,
           questions: examData.questions,
           questionCount: examData.questions.length,
           createdAt: Date.now(),
@@ -527,6 +533,41 @@
         state.exams.unshift(newExam);
         localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.exams));
         return newExam.id;
+      }
+    }
+
+    async function updateExamHeartInBackend(examId, enableHeart) {
+      const value = Boolean(enableHeart);
+      if (state.isCloud && db) {
+        await db.collection('exams').doc(examId).update({ enableHeart: value });
+      }
+      state.exams = state.exams.map((e) => (e.id === examId ? { ...e, enableHeart: value } : e));
+      if (!state.isCloud) {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.exams));
+      }
+    }
+
+    async function toggleExamHeart(examId, checked) {
+      if (!isAdmin()) {
+        openAdminModal();
+        return;
+      }
+      const exam = state.exams.find((e) => e.id === examId);
+      if (!exam) return;
+
+      try {
+        await updateExamHeartInBackend(examId, checked);
+        showToast(
+          checked
+            ? `Đã bật hiệu ứng trái tim cho "${exam.title}".`
+            : `Đã tắt hiệu ứng trái tim cho "${exam.title}".`,
+          'success'
+        );
+        render();
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể cập nhật hiệu ứng trái tim: ' + (err.message || 'Kiểm tra quyền quản trị.'), 'error');
+        render();
       }
     }
 
@@ -1467,6 +1508,7 @@
       state.draft = {
         title: '',
         folder: defaultFolder,
+        enableHeart: false,
         isNewFolderInput: false,
         questions: [],
         filterMissingOnly: false,
@@ -1533,6 +1575,7 @@
     function publishDraftExam() {
       const title = (state.draft.title || '').trim();
       const folder = (state.draft.folder || '').trim();
+      const enableHeart = Boolean(state.draft.enableHeart);
       if (!title) {
         showToast('Vui lòng nhập tên bộ đề trước khi đăng.', 'warning');
         return;
@@ -1550,6 +1593,7 @@
           await saveExamToBackend({
             title,
             folder,
+            enableHeart,
             questions: state.draft.questions,
           });
           if (folder && !state.customFolders.includes(folder)) {
@@ -1712,15 +1756,17 @@
         start,
         end,
         selected,
-        minutes * 60
+        minutes * 60,
+        Boolean(exam.enableHeart)
       );
     }
 
-    function launchQuizSession(examId, examTitle, studentName, studentNote, mode, rangeStart, rangeEnd, questions, countdownSeconds = 0) {
+    function launchQuizSession(examId, examTitle, studentName, studentNote, mode, rangeStart, rangeEnd, questions, countdownSeconds = 0, enableHeart = false) {
       stopQuizTimer();
       state.quiz = {
         examId,
         examTitle,
+        enableHeart: Boolean(enableHeart),
         studentName,
         studentNote,
         mode,
@@ -1831,7 +1877,11 @@
         state.view = 'result';
         render();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        if (score10 === 10) openLyTuanHeart();
+
+        // Chỉ hiện trái tim khi đúng hết (10 điểm) VÀ bộ đề đã được quản trị viên tick chọn
+        if (total > 0 && correct === total && state.quiz.enableHeart) {
+          openLyTuanHeart();
+        }
 
         try {
           await saveQuizResultToBackend(resultPayload);
@@ -1881,7 +1931,8 @@
         1,
         wrongQs.length,
         wrongQs,
-        0
+        0,
+        state.quiz.enableHeart
       );
     }
 
@@ -2046,6 +2097,7 @@
     function renderExamCardHtml(exam, showFolderBadge = false) {
       const adminActive = isAdmin();
       const folderName = getNormalizedFolder(exam);
+      const heartEnabled = Boolean(exam.enableHeart);
 
       return `
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
@@ -2066,7 +2118,22 @@
               </div>
               <span class="text-xs text-slate-400 shrink-0">${formatDate(exam.createdAt)}</span>
             </div>
-            <h3 class="font-bold text-slate-900 text-base mb-4 line-clamp-2">${escapeHtml(exam.title)}</h3>
+            <h3 class="font-bold text-slate-900 text-base ${adminActive ? 'mb-3' : 'mb-4'} line-clamp-2">${escapeHtml(exam.title)}</h3>
+            ${
+              adminActive
+                ? `
+                  <label class="mb-3 inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border cursor-pointer transition select-none text-xs font-medium ${heartEnabled ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">
+                    <input
+                      type="checkbox"
+                      ${heartEnabled ? 'checked' : ''}
+                      onchange="toggleExamHeart('${exam.id}', this.checked)"
+                      class="w-3.5 h-3.5 rounded text-rose-600 focus:ring-rose-500 cursor-pointer"
+                    />
+                    <span>❤️ Hiệu ứng trái tim (10 điểm)</span>
+                  </label>
+                `
+                : ''
+            }
           </div>
           <div class="flex items-center gap-1.5 pt-3 border-t border-slate-100">
             <button onclick="openConfig('${exam.id}')" class="flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition text-center">
@@ -2512,6 +2579,18 @@
                     ${state.draft.isSaving ? 'Đang lưu...' : `Lưu & Đăng (${totalQ} câu)`}
                   </button>
                 </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100">
+                <label class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl border cursor-pointer transition select-none text-xs sm:text-sm font-medium ${state.draft.enableHeart ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                  <input
+                    type="checkbox"
+                    ${state.draft.enableHeart ? 'checked' : ''}
+                    onchange="state.draft.enableHeart = this.checked; render();"
+                    class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 cursor-pointer"
+                  />
+                  <span>❤️ Bật hiệu ứng trái tim khi đạt 10/10 điểm cho bộ đề này</span>
+                </label>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
